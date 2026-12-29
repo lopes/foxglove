@@ -13,7 +13,7 @@
 - [ ] Documentation & Governance (`README.md`, `DESIGN.md`, `AGENTS.md`, `.github/`)
 
 ## Quality Checklist
-- [ ] Offline test suite passes cleanly (`uv run pytest`).
-- [ ] Type checking and linting pass with zero errors.
+- [ ] Offline test suite passes cleanly (`uv run pytest`, matching `.github/workflows/tests.yml`).
+- [ ] Strict type checks pass with zero errors against `pyrightconfig.json` (Pylance/pyright strict mode; no `Any`).
 - [ ] Synthetic-only test fixtures used (zero real tokens, credentials, or internal domains).
 - [ ] Commit follows [Scoped Commits](https://scopedcommits.com/) convention (`<scope>: <description>`).

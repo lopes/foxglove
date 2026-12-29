@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 364" width="100%" height="100%" role="img" aria-labelledby="foxglove-arch-title">
+  <title id="foxglove-arch-title">foxglove Honeyfile Generation Pipeline, Realism Engine, Resumable Manifest, and Optional Thinkst Canary Honeytokens</title>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; }
+
+      .zone-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; fill: #8b949e; }
+      .title { font-size: 12.5px; font-weight: 600; fill: #e6edf3; }
+      .title-accent { font-size: 14px; font-weight: 600; fill: #ffffff; }
+      .tile-title { font-size: 11.5px; font-weight: 600; fill: #b197fc; text-anchor: middle; }
+      .tile-sub { font-size: 9px; fill: #c7b9e8; text-anchor: middle; }
+      .sub { font-size: 9.5px; fill: #8b949e; }
+      .sub-mono { font-size: 8.5px; fill: #8b949e; }
+      .sub-bright { font-size: 8.8px; fill: #c9d1d9; }
+      .badge-text { font-size: 8.8px; font-weight: 600; fill: #b197fc; text-anchor: middle; }
+      .flow-read { font-size: 9.3px; fill: #b197fc; text-anchor: middle; }
+      .flow-sub { font-size: 8.5px; fill: #8b949e; text-anchor: middle; }
+      .flow-write { font-size: 8.5px; fill: #d29922; text-anchor: middle; }
+
+      .card { fill: #161b22; stroke: #30363d; stroke-width: 1; }
+      .card-opt { fill: #161b22; stroke: #d2992288; stroke-width: 1; }
+      .subcard { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+      .core-box { fill: #171029; stroke: #8b5cf6; stroke-width: 1.5; }
+      .core-tile { fill: #20163a; stroke: #8b5cf688; stroke-width: 1; }
+      .badge-bg { fill: #8b5cf626; stroke: #8b5cf688; stroke-width: 1; }
+
+      .arrow-read { stroke: #b197fc; stroke-width: 1.5; fill: none; }
+      .arrow-write { stroke: #d29922; stroke-width: 1.3; stroke-dasharray: 4 3; fill: none; }
+    </style>
+    <marker id="ah-violet" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#b197fc" />
+    </marker>
+    <marker id="ah-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#d29922" />
+    </marker>
+  </defs>
+
+  <!-- Outer Dark Card -->
+  <rect width="820" height="364" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+
+  <!-- ==================== ZONE 1: CLI & OPERATOR CONTEXT ==================== -->
+  <rect x="20" y="20" width="186" height="324" rx="7" class="card" />
+  <text x="34" y="42" class="sans zone-label">CLI &amp; CONTEXT</text>
+
+  <!-- Generate Subcommand -->
+  <rect x="34" y="56" width="158" height="86" rx="5" class="subcard" />
+  <text x="46" y="74" class="sans title">foxglove generate</text>
+  <text x="46" y="91" class="mono sub-bright">--operation · --formats</text>
+  <text x="46" y="106" class="mono sub-mono">--num-files · --teams</text>
+  <text x="46" y="120" class="sans sub">--company · --file-content</text>
+  <text x="46" y="134" class="sans sub">--honeytokens · --dry-run</text>
+
+  <!-- Thinkst Subcommand -->
+  <rect x="34" y="154" width="158" height="72" rx="5" class="subcard" />
+  <text x="46" y="172" class="sans title">foxglove thinkst</text>
+  <text x="46" y="189" class="mono sub-bright">create · list · remove</text>
+  <text x="46" y="204" class="mono sub-mono">--domain-hash · --flock</text>
+  <text x="46" y="218" class="sans sub">#foxglove memo filter</text>
+
+  <!-- Env & Resume -->
+  <rect x="34" y="238" width="158" height="72" rx="5" class="subcard" />
+  <text x="46" y="256" class="sans title">Env &amp; Resume State</text>
+  <text x="46" y="273" class="mono sub-bright">ANTHROPIC_API_KEY</text>
+  <text x="46" y="288" class="mono sub-mono">THINKST_API_KEY (opt.)</text>
+  <text x="46" y="302" class="sans sub">MANIFEST.json (--resume)</text>
+
+  <text x="113" y="331" class="sans sub" text-anchor="middle">Fail-fast argparse · zero UI</text>
+
+  <!-- ==================== BOUNDARY ARROWS (CLI -> CORE) ==================== -->
+  <!-- Primary generate flow -->
+  <line x1="206" y1="138" x2="302" y2="138" class="arrow-read" marker-end="url(#ah-violet)" />
+  <text x="255" y="128" class="mono flow-read">generate</text>
+  <text x="255" y="152" class="mono flow-sub">validated args</text>
+
+  <!-- Optional thinkst management flow -->
+  <line x1="206" y1="234" x2="302" y2="234" class="arrow-write" marker-end="url(#ah-amber)" />
+  <text x="255" y="224" class="mono flow-write">thinkst</text>
+  <text x="255" y="248" class="mono flow-write">opt-in tokens</text>
+
+  <!-- ==================== ZONE 2: FOXGLOVE CORE ==================== -->
+  <rect x="306" y="20" width="228" height="324" rx="7" class="core-box" />
+  <text x="322" y="44" class="sans title-accent">foxglove</text>
+  <rect x="404" y="30" width="114" height="18" rx="4" class="badge-bg" />
+  <text x="461" y="42" class="mono badge-text">Python 3.14 · uv</text>
+
+  <!-- Campaign Planner Top Tile -->
+  <rect x="322" y="62" width="196" height="58" rx="5" class="core-tile" />
+  <text x="420" y="81" class="sans tile-title">Campaign Planner</text>
+  <text x="420" y="96" class="sans tile-sub">Batched 50 · Cap 200 · Pydantic</text>
+  <text x="420" y="110" class="sans tile-sub">Author Pool · Dedup Filenames</text>
+
+  <!-- Downward connectors into 2x2 engine grid -->
+  <line x1="369" y1="120" x2="369" y2="138" class="arrow-read" marker-end="url(#ah-violet)" />
+  <line x1="471" y1="120" x2="471" y2="138" class="arrow-read" marker-end="url(#ah-violet)" />
+
+  <!-- 2x2 Core Modules -->
+  <rect x="322" y="142" width="93" height="68" rx="5" class="core-tile" />
+  <text x="368.5" y="165" class="sans tile-title">Claude API</text>
+  <text x="368.5" y="182" class="sans tile-sub">claude-haiku-4-5</text>
+  <text x="368.5" y="196" class="sans tile-sub">Seq. Content Gen</text>
+
+  <rect x="425" y="142" width="93" height="68" rx="5" class="core-tile" />
+  <text x="471.5" y="165" class="sans tile-title">Metadata</text>
+  <text x="471.5" y="182" class="sans tile-sub">Author Pools</text>
+  <text x="471.5" y="196" class="sans tile-sub">1-25d Jitter · mtime</text>
+
+  <rect x="322" y="222" width="93" height="68" rx="5" class="core-tile" />
+  <text x="368.5" y="245" class="sans tile-title">Writers (9)</text>
+  <text x="368.5" y="262" class="sans tile-sub">Native Binary</text>
+  <text x="368.5" y="276" class="sans tile-sub">&amp; Text Formats</text>
+
+  <rect x="425" y="222" width="93" height="68" rx="5" class="core-tile" />
+  <text x="471.5" y="245" class="sans tile-title">ThinkstClient</text>
+  <text x="471.5" y="262" class="sans tile-sub">httpx · truststore</text>
+  <text x="471.5" y="276" class="sans tile-sub">Canary API v1</text>
+
+  <text x="420" y="328" class="sans sub" text-anchor="middle">OPSEC-safe · zero tool branding in bait</text>
+
+  <!-- ==================== OUTPUT ARROWS (CORE -> OUTPUTS) ==================== -->
+  <!-- Top: Honeyfile Tree -->
+  <path d="M 534 114 L 562 114 L 562 70 L 594 70" class="arrow-read" marker-end="url(#ah-violet)" />
+  <text x="564" y="61" class="mono flow-sub">assemble</text>
+
+  <!-- Middle: Campaign Manifest -->
+  <line x1="534" y1="182" x2="594" y2="182" class="arrow-read" marker-end="url(#ah-violet)" />
+  <text x="564" y="173" class="mono flow-sub">JSON</text>
+
+  <!-- Bottom: Thinkst Canary -->
+  <path d="M 534 250 L 562 250 L 562 294 L 594 294" class="arrow-write" marker-end="url(#ah-amber)" />
+  <text x="564" y="309" class="mono flow-write">HTTPS API</text>
+  <text x="564" y="320" class="mono flow-sub">opt-in</text>
+
+  <!-- ==================== ZONE 3: THREE OUTPUTS ==================== -->
+  <!-- Output 1: Honeyfile Tree -->
+  <rect x="598" y="20" width="202" height="100" rx="7" class="card" />
+  <text x="612" y="39" class="sans zone-label">HONEYFILE TREE</text>
+  <text x="612" y="58" class="mono sub-bright">&lt;base-dir&gt;/&lt;operation&gt;/</text>
+  <text x="612" y="74" class="mono sub-mono">pdf · epdf · docx · xlsx · pptx</text>
+  <text x="612" y="89" class="mono sub-mono">md · conf · json · xml</text>
+  <text x="612" y="105" class="sans sub">Plausible authors &amp; timestamps</text>
+
+  <!-- Output 2: Campaign Manifest -->
+  <rect x="598" y="132" width="202" height="100" rx="7" class="card" />
+  <text x="612" y="151" class="sans zone-label">CAMPAIGN MANIFEST</text>
+  <text x="612" y="170" class="mono sub-bright">MANIFEST.json (resumable)</text>
+  <text x="612" y="186" class="sans sub">Params · author pool · file list</text>
+  <text x="612" y="201" class="sans sub">Continue safely via --resume</text>
+  <text x="612" y="216" class="sans sub">Skipped cleanly on --dry-run</text>
+
+  <!-- Output 3: Thinkst Canary (Opt-In) -->
+  <rect x="598" y="244" width="202" height="100" rx="7" class="card-opt" />
+  <text x="612" y="263" class="sans zone-label">THINKST CANARY (OPT-IN)</text>
+  <text x="612" y="282" class="mono sub-bright">&lt;hash&gt;.canary.tools/api/v1</text>
+  <text x="612" y="298" class="sans sub">11 no-upload honeytoken kinds</text>
+  <text x="612" y="313" class="sans sub">Tagged #foxglove for lifecycle</text>
+  <text x="612" y="328" class="sans sub">Woven into bait via --honeytokens</text>
+</svg>

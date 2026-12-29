@@ -96,10 +96,11 @@ Supported `--kind` values (v1, no-extra-params kinds only): `dns`, `http`, `aws-
 
 ## Constants
 
-| Name        | Value | Description                          |
-|-------------|-------|--------------------------------------|
-| `MAX_FILES` | 200   | Upper limit for `--num-files`        |
-| `BATCH_SIZE`| 50    | Files per planning batch             |
+| Name          | Value | Description                                 |
+|---------------|-------|---------------------------------------------|
+| `MAX_FILES`   | 200   | Upper limit for `--num-files`               |
+| `BATCH_SIZE`  | 50    | Files per planning batch                    |
+| `MAX_AUTHORS` | 10    | Maximum deduplicated authors in author pool |
 
 
 ## Exit Codes
@@ -128,14 +129,14 @@ On resume, Foxglove loads the manifest and iterates through its entries. If the 
 
 ## Dry-Run Behavior
 
-- `--dry-run` outputs the campaign plan to stdout. No files are written to disk.
+- `--dry-run` outputs the campaign plan to stdout. No files (including `MANIFEST.json`) or operation directories are written to disk.
 - `--dry-run` combined with `--resume` on an existing operation: shows only the remaining ungenerated files.
-- `--dry-run` on a new operation: runs planning and displays the full plan.
+- `--dry-run` on a new operation: runs planning and displays the full plan without creating `<base-dir>/<operation>/MANIFEST.json`.
 
 
 ## Manifest (`MANIFEST.json`)
 
-Written to `<base-dir>/<operation>/MANIFEST.json`. Always generated on every `generate` run.
+Written to `<base-dir>/<operation>/MANIFEST.json` on every non-dry-run `generate` execution (`--dry-run` prints the plan and skips writing `MANIFEST.json`).
 
 ```json
 {
@@ -167,6 +168,13 @@ Written to `<base-dir>/<operation>/MANIFEST.json`. Always generated on every `ge
       "format": "epdf",
       "summary": "Physical and logical access control policy. Password: abc123"
     }
+  ],
+  "authors": [
+    "Claire Becker",
+    "Marc Kieffer",
+    "Sofia Mendes",
+    "Thomas Weber",
+    "Nadia Benali"
   ]
 }
 ```
@@ -177,25 +185,43 @@ Written to `<base-dir>/<operation>/MANIFEST.json`. Always generated on every `ge
 - For `epdf` honeyfiles, the password is included in the `summary` field as: `"<summary>. Password: <password>"`.
 - The `parameters` block stores the original CLI parameters for reproducibility and resume validation.
 - `parameters.honeytokens` is the list passed via `--honeytokens` (empty list if the flag was omitted). The campaign's honeytoken set is recorded for audit; distribution across individual honeyfiles is LLM-decided and not tracked per-file.
+- `authors` stores the LLM-generated pool of plausible employee names (merged across planning batches with order-preserving deduplication, capped at `MAX_AUTHORS = 10`, defaulting to `[]` if absent). During content generation and resume runs, each file's document author is drawn from this pool.
 
 
 ## Duplicate File Path Handling
 
-If the LLM generates duplicate file paths in the plan, Foxglove applies macOS-style deduplication:
+If the LLM generates exact duplicate file paths in the plan, Foxglove applies macOS-style `(N)` suffix deduplication (`planner.deduplicate_paths`, exact path matching):
 
 - First occurrence: `Report.md`
 - Second occurrence: `Report (2).md`
 - Third occurrence: `Report (3).md`
 
-Deduplication is applied during plan post-processing, before any files are written.
+Deduplication is applied during `post_process_plan` after `.epdf` → `.pdf` extension normalization and before EPDF password assignment, before any files are written.
 
 
 ## Campaign Planning
 
-- Uses Anthropic's structured output via tool use with Pydantic model schemas.
-- For operations with more than `BATCH_SIZE` (50) files, planning is split into batches of 50 and merged.
+- Uses Anthropic's structured output via tool use with Pydantic model schemas (`CampaignPlan`).
+- For operations with more than `BATCH_SIZE` (50) files, planning is split into batches of 50 and merged (`merge_plans`).
 - The LLM prompt is formatted with operator context:
   > Consider files created by `{teams}` for the company `{company}` under this context: `{file_content}`.
+- Each planning batch also requests an **authors pool** of 5–10 plausible employee full names coherent with the company's region, industry, and teams; `merge_plans` deduplicates and caps the merged pool at `MAX_AUTHORS` (10).
+
+
+## Document Realism Layer
+
+Implemented in `src/foxglove/metadata.py`, applied by binary format writers, and aligned on disk in `src/foxglove/generator.py`:
+
+- **Metadata model (`FileMetadata`):** Frozen dataclass carrying `author: str`, `created_at: datetime`, and `modified_at: datetime`.
+- **Author & timestamp jitter (`build_file_metadata`):** Draws `author` uniformly from `manifest.authors` (or `""` if empty). Sets `modified_at` to `now` (UTC) and shifts `created_at` backwards by `timedelta(days=randint(1, 25), hours=randint(1, 24), seconds=randint(1, 60))` (canarytokens-inspired authoring lifecycle jitter).
+- **Format-level metadata injection:**
+  - **DOCX** (`writers/docx.py`): sets `doc.core_properties` (`author`, `last_modified_by`, `created`, `modified`).
+  - **XLSX** (`writers/xlsx.py`): sets `wb.properties` (`creator`, `lastModifiedBy`, `created`, `modified` as naive UTC) and serializes via `ZipFile` + `openpyxl.writer.excel.ExcelWriter`, bypassing `wb.save()` because openpyxl's `save_workbook` overwrites `wb.properties.modified` with `datetime.now()` immediately before writing.
+  - **PPTX** (`writers/pptx.py`): sets `prs.core_properties` (`author`, `last_modified_by`, `created`, `modified`).
+  - **PDF / EPDF** (`writers/pdf.py`, `writers/epdf.py`, `writers/_pdf_metadata.py`): adds `/Author`, `/Creator`, `/CreationDate`, and `/ModDate` (`D:YYYYMMDDHHMMSSZ`) via `pypdf.PdfWriter` (applied prior to `writer.encrypt(password)` for `epdf`).
+  - **Text formats** (`md`, `conf`, `json`, `xml`): accept the `metadata` parameter without injecting document headers.
+- **Filesystem timestamp alignment:** After every successful write, `write_generated_file` calls `os.utime(file_path, (ts, ts))` with `metadata.modified_at.timestamp()` so on-disk `atime`/`mtime` match the document's `modified_at`.
+- **OPSEC invariant:** Generated honeyfiles and their embedded metadata never include Foxglove branding, identifiers, or tool strings.
 
 
 ## Content Generation
@@ -227,7 +253,7 @@ Deduplication is applied during plan post-processing, before any files are writt
 
 ### HTTP Layer
 
-- `httpx.Client(base_url=f"https://{console}.canary.tools", timeout=30)`.
+- `httpx.Client(base_url="https://<domain-hash>.canary.tools", timeout=30)`.
 - Auth header `X-Canary-Auth-Token: <THINKST_API_KEY>`.
 - `truststore.inject_into_ssl()` already covers HTTPS verification with the OS cert store.
 
@@ -271,36 +297,47 @@ Limited to no-extra-params kinds whose callback is a URL or hostname: `dns`, `ht
 
 ```
 foxglove/
+├── .github/                    # CI/security workflows, Dependabot, CODEOWNERS, PR & issue templates
+├── assets/
+│   ├── architecture-overview.svg
+│   └── foxglove-logo.svg
 ├── src/foxglove/
-│   ├── __init__.py         # Package exports
-│   ├── __main__.py         # Entrypoint (python -m foxglove); dispatches generate vs thinkst
-│   ├── cli.py              # Root CLI parser (subcommand dispatch) + generate validation
-│   ├── planner.py          # Campaign planning (LLM structured output)
-│   ├── generator.py        # Honeyfile content generation orchestration
-│   ├── manifest.py         # Manifest read/write
-│   ├── models.py           # Pydantic models (CampaignPlan, FileEntry, OperationParameters, …)
-│   ├── resume.py           # Resume action logic
+│   ├── __init__.py             # Package marker (empty)
+│   ├── __main__.py             # Entrypoint (python -m foxglove); dispatches generate vs thinkst
+│   ├── cli.py                  # Root CLI parser (subcommand dispatch) + generate validation
+│   ├── generator.py            # Honeyfile content generation orchestration & mtime alignment
+│   ├── manifest.py             # Manifest read/write
+│   ├── metadata.py             # Document realism metadata (FileMetadata, author/timestamp jitter)
+│   ├── models.py               # Pydantic models (CampaignPlan, FileEntry, OperationParameters, Manifest)
+│   ├── planner.py              # Campaign planning (LLM structured output, dedup, EPDF passwords)
+│   ├── resume.py               # Resume action logic
 │   ├── thinkst/
-│   │   ├── __init__.py     # FOXGLOVE_TAG, SUPPORTED_KINDS
-│   │   ├── cli.py          # parse_thinkst_args; ThinkstCreateArgs/ListArgs/RemoveArgs
-│   │   ├── client.py       # ThinkstClient (httpx); ThinkstApiError, IncidentsBlockedError
-│   │   ├── models.py       # Pydantic: CreateTokenResult, TokenSummary
-│   │   └── runner.py       # run_thinkst (create / list / remove)
+│   │   ├── __init__.py         # FOXGLOVE_TAG, SUPPORTED_KINDS
+│   │   ├── cli.py              # parse_thinkst_args; ThinkstCreateArgs/ListArgs/RemoveArgs
+│   │   ├── client.py           # ThinkstClient (httpx); ThinkstApiError, IncidentsBlockedError
+│   │   ├── models.py           # Pydantic: CreateTokenResult, TokenSummary
+│   │   └── runner.py           # run_thinkst (create / list / remove)
 │   └── writers/
-│       ├── __init__.py     # Writer dispatch (get_writer)
-│       ├── pdf.py          # PDF writer
-│       ├── epdf.py         # Encrypted PDF writer
-│       ├── docx.py         # DOCX writer
-│       ├── xlsx.py         # XLSX writer
-│       ├── pptx.py         # PPTX writer
-│       ├── md.py           # Markdown writer
-│       ├── conf.py         # CONF writer
-│       ├── json.py         # JSON writer
-│       └── xml.py          # XML writer
+│       ├── __init__.py         # Writer dispatch (get_writer)
+│       ├── _pdf_metadata.py    # PDF metadata dict & UTC date formatting helper
+│       ├── conf.py             # CONF writer
+│       ├── docx.py             # DOCX writer
+│       ├── epdf.py             # Encrypted PDF writer
+│       ├── json.py             # JSON writer
+│       ├── md.py               # Markdown writer
+│       ├── pdf.py              # PDF writer
+│       ├── pptx.py             # PPTX writer
+│       ├── xlsx.py             # XLSX writer
+│       └── xml.py              # XML writer
 ├── tests/
-│   └── ...                 # Tests organised by behaviour
-├── CLAUDE.md
+│   └── ...                     # Tests organised by behaviour
+├── AGENTS.md
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
 ├── DESIGN.md
+├── LICENSE
 ├── README.md
-└── pyproject.toml
+├── SECURITY.md
+├── pyproject.toml
+└── pyrightconfig.json
 ```

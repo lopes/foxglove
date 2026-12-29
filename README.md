@@ -1,14 +1,21 @@
 <p align="center">
-  <img src="assets/foxglove-logo.svg" alt="Foxglove" width="160">
+  <img src="assets/foxglove-logo.svg" alt="Foxglove Logo" width="160" height="160">
+</p>
+
+<h1 align="center">foxglove</h1>
+
+<p align="center">
+  <strong>High-fidelity decoy documents — <em>honeyfiles</em> — with optional Thinkst Canary <em>honeytokens</em>.</strong><br>
+  <em>Context-aware bait via Claude. Plausible authors &amp; jittered timestamps. Verifiable detonations on contact.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/lopes/foxglove/actions/workflows/tests.yml"><img src="https://github.com/lopes/foxglove/actions/workflows/tests.yml/badge.svg" alt="CI"></a>
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.14+-blue.svg" alt="Python 3.14+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8b5cf6.svg" alt="License: MIT"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.14%2B-8b5cf6.svg" alt="Python 3.14+"></a>
 </p>
 
-# Foxglove
+---
 
 **Foxglove generates high-fidelity decoy documents — *honeyfiles* — and optionally mints and embeds Thinkst Canary callbacks — *honeytokens* — into them.** It pairs Anthropic's Claude (for context-aware content) with Thinkst Canary (for verifiable detonations), so defenders can drop authentic-looking bait into their environments and get real alerts the moment an adversary touches it.
 
@@ -20,6 +27,17 @@ Inspired by Cliff Stoll's *[The Cuckoo's Egg](https://lopes.id/log/review-cuckoo
 > [!IMPORTANT]
 > Foxglove is for **authorised** adversary engagement, defensive research, and authorised penetration testing only. Do not deploy deceptive artifacts on networks where you don't have explicit permission.
 
+---
+
+## Architecture at a Glance
+
+Fail-fast CLI validation drives batched Pydantic campaign planning, sequential Claude content generation, document metadata realism, and nine native format writers — alongside a resumable `MANIFEST.json` and an opt-in Thinkst Canary v1 client:
+
+<p align="center">
+  <img src="assets/architecture-overview.svg" alt="Foxglove Honeyfile Generation Pipeline, Realism Engine, Resumable Manifest, and Optional Thinkst Canary Honeytokens" width="820">
+</p>
+
+---
 
 ## Glossary
 
@@ -66,14 +84,19 @@ Foxglove needs an **Admin** key (create/delete canarytokens are full API operati
 `PDF`, `Encrypted PDF` (password-protected), `DOCX`, `XLSX`, `PPTX`, `Markdown`, `CONF`, `JSON`, `XML`
 
 
+## CLI at a Glance
+
+Invoke commands via `uv run python -m foxglove <subcommand>`:
+
+| Subcommand | Purpose | Key Flags |
+| :--- | :--- | :--- |
+| `foxglove generate` | Plan and assemble a realistic honeyfile tree + resumable `MANIFEST.json` | Required: `--base-dir`, `--operation`, `--num-files` (1–200), `--formats`, `--teams`, `--company`, `--file-content`<br>Optional: `--model` (`claude-haiku-4-5`), `--passwords` (`abc123,root`), `--honeytokens`, `--resume`, `--dry-run` |
+| `foxglove thinkst create` | Mint a `#foxglove`-tagged honeytoken on a Thinkst Canary console | Required: `--domain-hash`, `--kind` (11 supported kinds), `--flock`, `--memo` |
+| `foxglove thinkst list` | List `#foxglove`-tagged honeytokens via paginated Canary API | Required: `--domain-hash`<br>Optional: `--flock`, `--kind`, `--json` |
+| `foxglove thinkst remove` | Delete a honeytoken by ID (prompts to clear incidents if blocked) | Required: `--domain-hash`, `<canarytoken-id>` |
+
+
 ## Usage
-
-The CLI has two subcommands:
-
-```
-foxglove generate ...    # produce a directory of honeyfiles
-foxglove thinkst ...     # mint / list / remove honeytokens on a Canary console
-```
 
 ### Use case 1 — Generate a honeyfile directory (Anthropic only)
 
@@ -108,7 +131,7 @@ uv run python -m foxglove generate \
   --dry-run
 ```
 
-The dry-run prints every planned file (path, format, summary) so you can sanity-check coverage and tone before paying for the full content-generation pass. Pair with `--resume` later to continue from where you left off if interrupted.
+The dry-run prints every planned file (path, format, summary) without writing files or `MANIFEST.json` so you can sanity-check coverage and tone before paying for the full content-generation pass. During a real run, pass `--resume` later to continue from `MANIFEST.json` if interrupted.
 
 ### Use case 3 — The twofold workflow (honeytoken → honeyfile)
 
@@ -153,17 +176,20 @@ Tokens minted by Foxglove are tagged in their memo with `#foxglove` so `thinkst 
 
 For full architectural detail — exit codes, manifest schema, resume/dry-run semantics, Canary endpoint mapping, supported honeytoken kinds — see [DESIGN.md](DESIGN.md).
 
+---
 
-## Contributing
+## Governance & Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: strict TDD, scoped commits, immutable data, no comments unless the *why* is non-obvious.
+```sh
+git clone https://github.com/lopes/foxglove
+cd foxglove
+uv sync
+uv run pytest
+```
 
-
-## Security
-
-For vulnerability reports and disclosure practices, see [SECURITY.md](SECURITY.md).
-
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- **Engineering Guardrails & Agent Guidelines:** [AGENTS.md](AGENTS.md)
+- **Technical Design Specification:** [DESIGN.md](DESIGN.md)
+- **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security Policy:** [SECURITY.md](SECURITY.md)
+- **Code of Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **License:** MIT — see [LICENSE](LICENSE)

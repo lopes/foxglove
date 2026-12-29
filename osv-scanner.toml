@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-01-10
+reason = "Unreachable PIL.ImageMath DoS (CVE-2026-137940) in transitive pillow==13.0.0; fix merged upstream, awaiting Pillow 13.1.0 scheduled 2027-01-02"

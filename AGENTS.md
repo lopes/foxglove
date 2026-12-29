@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents and contributors when working with code in this repository.
 
 ## Project Overview
 
@@ -74,7 +74,7 @@ Requires `ANTHROPIC_API_KEY` for the `generate` subcommand and `THINKST_API_KEY`
 - **Realism layer** (`src/foxglove/metadata.py`): `FileMetadata` carries `author` + `created_at`/`modified_at` jittered by `random.randint(1, 25)` days (canarytokens-inspired); writers apply it via `doc.core_properties` / `wb.properties` / `prs.core_properties` / pypdf `add_metadata`, and `generator.py` aligns the filesystem mtime with `os.utime`. The XLSX writer bypasses `wb.save()` because openpyxl's `save_workbook` clobbers `wb.properties.modified` to `datetime.now()` immediately before serialization
 - **Thinkst integration** (`src/foxglove/thinkst/`): thin `httpx` client to `https://<domain-hash>.canary.tools/api/v1/...` with `X-Canary-Auth-Token`; covers `canarytoken/create`, `canarytokens/paginate` (cursor-loop), `canarytoken/delete` (with optional `clear_incidents=true`). Foxglove-minted tokens are tagged in their memo with the constant `FOXGLOVE_TAG = "#foxglove"`, filtered client-side
 - All CLI parameters are validated before any API call
-- See [DESIGN.md](DESIGN.md) for the full technical specification, [CONTRIBUTING.md](CONTRIBUTING.md) for human-facing contribution rules, and [SECURITY.md](SECURITY.md) for the security disclosure policy
+- See [DESIGN.md](DESIGN.md) for the full technical specification, [CONTRIBUTING.md](CONTRIBUTING.md) for human-facing contribution rules, [SECURITY.md](SECURITY.md) for the security disclosure policy, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards
 
 ## Core Philosophy
 

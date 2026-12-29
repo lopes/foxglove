@@ -31,7 +31,7 @@ body:
       label: Steps to Reproduce
       description: Exact commands, inputs, or steps that trigger the issue.
       placeholder: |
-        1. Run `uv run foxglove generate ...`
+        1. Run `uv run python -m foxglove generate ...`
         2. Observe error
     validations:
       required: true
